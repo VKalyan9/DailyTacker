@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Task Manager</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#a1a2d0);
+    font-family:Arial, sans-serif;
+    padding:20px;
+}
+
+.task-container{
+    width:100%;
+    max-width:600px;
+    background:white;
+    border-radius:20px;
+    padding:30px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+    color:#333;
+    font-weight:bold;
+}
+
+.input-group{
+    margin-bottom:20px;
+}
+
+#taskInput{
+    border-radius:10px 0 0 10px;
+    padding:12px;
+}
+
+#addBtn{
+    border-radius:0 10px 10px 0;
+}
+
+.task-stats{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+    font-weight:bold;
+    color:#555;
+}
+
+.task-list{
+    list-style:none;
+    padding:0;
+}
+
+.task-item{
+    background:#f8f9fa;
+    margin-bottom:12px;
+    padding:15px;
+    border-radius:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    transition:0.3s;
+}
+
+.task-item:hover{
+    transform:translateY(-2px);
+}
+
+.completed{
+    text-decoration:line-through;
+    color:gray;
+}
+
+.btn-group button{
+    margin-left:5px;
+}
+
+.empty-message{
+    text-align:center;
+    color:gray;
+    margin-top:20px;
+}
+
+@media(max-width:576px){
+    .task-item{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+    }
+
+    .btn-group{
+        width:100%;
+        display:flex;
+    }
+
+    .btn-group button{
+        flex:1;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="task-container">
+    <h1>📋 Daily Tracker</h1>
+
+    <div class="input-group">
+        <input
+            type="text"
+            id="taskInput"
+            class="form-control"
+            placeholder="Enter your task..."
+        >
+        <button class="btn btn-primary" id="addBtn">
+            Add Task
+        </button>
+    </div>
+
+    <div class="task-stats">
+        <span>Total: <span id="totalTasks">0</span></span>
+        <span>Completed: <span id="completedTasks">0</span></span>
+    </div>
+
+    <ul id="taskList" class="task-list"></ul>
+
+    <p id="emptyMessage" class="empty-message">
+        No tasks added yet.
+    </p>
+</div>
+
+<script>
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+const totalTasks = document.getElementById("totalTasks");
+const completedTasks = document.getElementById("completedTasks");
+const emptyMessage = document.getElementById("emptyMessage");
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function saveTasks(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function updateStats(){
+    totalTasks.textContent = tasks.length;
+
+    const completed = tasks.filter(task => task.completed).length;
+    completedTasks.textContent = completed;
+
+    emptyMessage.style.display =
+        tasks.length === 0 ? "block" : "none";
+}
+
+function renderTasks(){
+    taskList.innerHTML = "";
+
+    tasks.forEach((task,index)=>{
+
+        const li = document.createElement("li");
+        li.classList.add("task-item");
+
+        li.innerHTML = `
+            <span class="${task.completed ? "completed" : ""}">
+                ${task.text}
+            </span>
+
+            <div class="btn-group">
+                <button class="btn btn-success btn-sm complete-btn">
+                    ${task.completed ? "Undo" : "Done"}
+                </button>
+
+                <button class="btn btn-danger btn-sm delete-btn">
+                    Delete
+                </button>
+            </div>
+        `;
+
+        li.querySelector(".complete-btn")
+        .addEventListener("click",()=>{
+
+            tasks[index].completed =
+            !tasks[index].completed;
+
+            saveTasks();
+            renderTasks();
+        });
+
+        li.querySelector(".delete-btn")
+        .addEventListener("click",()=>{
+
+            tasks.splice(index,1);
+
+            saveTasks();
+            renderTasks();
+        });
+
+        taskList.appendChild(li);
+    });
+
+    updateStats();
+}
+
+function addTask(){
+    const taskText = taskInput.value.trim();
+
+    if(taskText === ""){
+        alert("Please enter a task");
+        return;
+    }
+
+    tasks.push({
+        text:taskText,
+        completed:false
+    });
+
+    saveTasks();
+    renderTasks();
+
+    taskInput.value = "";
+}
+
+addBtn.addEventListener("click",addTask);
+
+taskInput.addEventListener("keypress",(e)=>{
+    if(e.key === "Enter"){
+        addTask();
+    }
+});
+
+renderTasks();
+</script>
+
+</body>
+</html>
